@@ -26,7 +26,7 @@ techniques/
 |---|---|---|
 | 01 | [Clustering](techniques/01-clustering/) | ⬜ |
 | 02 | [Multi-cluster Warehouse](techniques/02-multi-cluster-warehouse/) | ⬜ |
-| 03 | [Query Acceleration Service](techniques/03-query-acceleration-service/) | ⬜ |
+| 03 | [Query Acceleration Service](techniques/03-query-acceleration-service/) | 🟡 |
 | 04 | [Search Optimization Service](techniques/04-search-optimization-service/) | ⬜ |
 | 05 | [Warehouse Sizing](techniques/05-warehouse-sizing/) | ⬜ |
 | 06 | [Materialized Views](techniques/06-materialized-views/) | ⬜ |
