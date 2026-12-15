@@ -1,6 +1,6 @@
 # Query Acceleration Service (QAS)
 
-> Status: 🟡 In progress (data scripts written, experiment scripts pending)
+> Status: 🟡 In progress (data loaded, experiment scripts written, not yet run)
 
 Test QAS on large scans with selective filters: use `SYSTEM$ESTIMATE_QUERY_ACCELERATION`, compare with QAS on and off, and vary the scale factor.
 
@@ -46,11 +46,38 @@ snow sql -c <connection> -f data/02_generate_data.sql
 snow sql -c <connection> -f data/03_verify_data.sql
 ```
 
-- `02_generate_data.sql` sets the row count with `SET N_ROWS = ...` (default 100M, about 15 GB). Use 10M for a smoke test.
+- `02_generate_data.sql` sets the row count with `SET N_ROWS = ...` (default 100M, about 11 GB). Use 10M for a smoke test.
 - Loading 100M rows on the MEDIUM warehouse costs a few credits at most; the script suspends the warehouse at the end.
 - QAS requires Enterprise edition. The warehouse is created with QAS off so the baseline can run first.
 
-The experiment scripts (baseline, eligibility check, QAS on, scale factor comparison) go in `scripts/`.
+## Experiment
+
+Warehouse: `PERF_LAB_QAS_WH` resized to SMALL for all phases. Each phase starts cold (suspend + resume) and runs every query 3 times: run 1 is cold, runs 2-3 are warm. The result cache is off.
+
+| Query | Shape | Expectation |
+|---|---|---|
+| `q1_point_lookup` | `WHERE session_id = <one value>`, 1 row | Eligible: full scan, tiny result |
+| `q2_filter_aggregate` | 4 selective filters + `COUNT`/`SUM`, a few hundred rows | Eligible |
+| `q3_topn_aggregate` | `GROUP BY user_id` (high cardinality) + top 10 | Control: little or no benefit |
+| `q4_payload_search` | `payload LIKE '%Zq9X%'`, wide column scan | Eligible |
+
+Run in order, from `scripts/`:
+
+| Script | Purpose |
+|---|---|
+| `01_baseline.sql` | QAS off: baseline timings |
+| `02_check_eligibility.sql` | `SYSTEM$ESTIMATE_QUERY_ACCELERATION` for each query (save the JSON to `results/`) |
+| `03_qas_enabled.sql` | QAS on with max scale factor 2, 8 and 16 |
+| `04_collect_results.sql` | Elapsed time, bytes and partitions scanned, QAS columns (export CSV to `results/`) |
+| `05_qas_cost.sql` | QAS serverless credits vs warehouse credits (run a few hours later; ACCOUNT_USAGE latency) |
+| `99_cleanup.sql` | Disable QAS and suspend the warehouse |
+
+Do not change the query text between scripts 01-03. The scripts are generated from one set of queries, so edit all three files together.
+
+Notes:
+- The baseline already scans the whole table (416 of 416 partitions), so differences come from compute, not pruning.
+- Check `partitions_scanned` in the baseline: a much lower value than `partitions_total` would mean some automatic optimization is helping the baseline.
+- QAS timings vary with serverless capacity; repeat a phase if a run looks like an outlier.
 
 ## Results
 

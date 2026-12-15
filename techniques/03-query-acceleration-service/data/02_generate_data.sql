@@ -3,9 +3,9 @@
 -- so the same row count always gives the same data. INSERT OVERWRITE makes it safe to re-run.
 --
 -- Row count: change N_ROWS below. Rough guide (payload is ~120 incompressible chars per row):
---   10,000,000   ~1.5 GB   quick smoke test
---   100,000,000  ~15 GB    default; QAS effects start to show on a SMALL/XSMALL warehouse
---   500,000,000  ~75 GB    clearer effect, a few credits to load
+--   10,000,000   ~1.1 GB   quick smoke test
+--   100,000,000  ~11 GB    default (measured: 11.08 GB); QAS effects start to show on a SMALL/XSMALL warehouse
+--   500,000,000  ~55 GB    clearer effect, a few credits to load
 -- If your account rejects a variable in GENERATOR(ROWCOUNT => $N_ROWS), replace $N_ROWS with a literal.
 
 USE ROLE SYSADMIN;
