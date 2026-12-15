@@ -46,7 +46,7 @@ snow sql -c <connection> -f data/02_generate_data.sql
 snow sql -c <connection> -f data/03_verify_data.sql
 ```
 
-- `02_generate_data.sql` sets the row count with `SET ROWS = ...` (default 100M, about 15 GB). Use 10M for a smoke test.
+- `02_generate_data.sql` sets the row count with `SET N_ROWS = ...` (default 100M, about 15 GB). Use 10M for a smoke test.
 - Loading 100M rows on the MEDIUM warehouse costs a few credits at most; the script suspends the warehouse at the end.
 - QAS requires Enterprise edition. The warehouse is created with QAS off so the baseline can run first.
 

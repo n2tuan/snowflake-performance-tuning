@@ -5,7 +5,7 @@ USE ROLE SYSADMIN;
 USE WAREHOUSE PERF_LAB_QAS_WH;
 USE SCHEMA PERF_LAB.QAS;
 
--- 1. Row count, key uniqueness and time range. Expect: rows = ROWS, distinct_ids = rows,
+-- 1. Row count, key uniqueness and time range. Expect: rows = N_ROWS, distinct_ids = rows,
 --    distinct_sessions = rows, min_ts ~ 2025-12-01, max_ts ~ 2026-12-01.
 SELECT COUNT(*)                    AS row_count,
        COUNT(DISTINCT event_id)    AS distinct_ids,
