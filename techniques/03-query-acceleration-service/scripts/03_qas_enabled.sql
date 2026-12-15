@@ -1,5 +1,5 @@
 -- 03_qas_enabled.sql
--- Same queries as the baseline, with QAS ON at three max scale factors (2, 8, 16), same SMALL warehouse.
+-- Same queries as the baseline, with QAS ON at three max scale factors (2, 8, 16), same XSMALL warehouse.
 -- The warehouse is suspended and resumed before every query, so run 1 of each query starts cold; every query runs 3 times.
 -- Scale factor n lets QAS use up to n times the warehouse's compute as serverless compute.
 
@@ -17,7 +17,7 @@ SET SID = (SELECT session_id FROM EVENTS WHERE event_id = 4242);
 -- ============================================================================
 -- Phase: qas:sf2
 -- ============================================================================
-ALTER WAREHOUSE PERF_LAB_QAS_WH SET WAREHOUSE_SIZE = 'SMALL' ENABLE_QUERY_ACCELERATION = TRUE QUERY_ACCELERATION_MAX_SCALE_FACTOR = 2;
+ALTER WAREHOUSE PERF_LAB_QAS_WH SET WAREHOUSE_SIZE = 'XSMALL' ENABLE_QUERY_ACCELERATION = TRUE QUERY_ACCELERATION_MAX_SCALE_FACTOR = 2;
 
 ALTER SESSION SET QUERY_TAG = 'qas:sf2';
 
@@ -109,7 +109,7 @@ WHERE payload LIKE '%Zq9X%';
 -- ============================================================================
 -- Phase: qas:sf8
 -- ============================================================================
-ALTER WAREHOUSE PERF_LAB_QAS_WH SET WAREHOUSE_SIZE = 'SMALL' ENABLE_QUERY_ACCELERATION = TRUE QUERY_ACCELERATION_MAX_SCALE_FACTOR = 8;
+ALTER WAREHOUSE PERF_LAB_QAS_WH SET WAREHOUSE_SIZE = 'XSMALL' ENABLE_QUERY_ACCELERATION = TRUE QUERY_ACCELERATION_MAX_SCALE_FACTOR = 8;
 
 ALTER SESSION SET QUERY_TAG = 'qas:sf8';
 
@@ -201,7 +201,7 @@ WHERE payload LIKE '%Zq9X%';
 -- ============================================================================
 -- Phase: qas:sf16
 -- ============================================================================
-ALTER WAREHOUSE PERF_LAB_QAS_WH SET WAREHOUSE_SIZE = 'SMALL' ENABLE_QUERY_ACCELERATION = TRUE QUERY_ACCELERATION_MAX_SCALE_FACTOR = 16;
+ALTER WAREHOUSE PERF_LAB_QAS_WH SET WAREHOUSE_SIZE = 'XSMALL' ENABLE_QUERY_ACCELERATION = TRUE QUERY_ACCELERATION_MAX_SCALE_FACTOR = 16;
 
 ALTER SESSION SET QUERY_TAG = 'qas:sf16';
 

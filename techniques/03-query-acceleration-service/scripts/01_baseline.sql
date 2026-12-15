@@ -1,5 +1,5 @@
 -- 01_baseline.sql
--- Baseline: QAS OFF, SMALL warehouse. Each query runs 3 times (run 1 is cold, runs 2-3 are warm; the warehouse is suspended and resumed before every query).
+-- Baseline: QAS OFF, XSMALL warehouse. Each query runs 3 times (run 1 is cold, runs 2-3 are warm; the warehouse is suspended and resumed before every query).
 -- Results are read later by 04_collect_results.sql using the QUERY_TAG and the /* qN_... */ labels.
 -- Do not edit the query text between phases: the later phases must run identical queries.
 
@@ -17,7 +17,7 @@ SET SID = (SELECT session_id FROM EVENTS WHERE event_id = 4242);
 -- ============================================================================
 -- Phase: qas:baseline
 -- ============================================================================
-ALTER WAREHOUSE PERF_LAB_QAS_WH SET WAREHOUSE_SIZE = 'SMALL' ENABLE_QUERY_ACCELERATION = FALSE;
+ALTER WAREHOUSE PERF_LAB_QAS_WH SET WAREHOUSE_SIZE = 'XSMALL' ENABLE_QUERY_ACCELERATION = FALSE;
 
 ALTER SESSION SET QUERY_TAG = 'qas:baseline';
 

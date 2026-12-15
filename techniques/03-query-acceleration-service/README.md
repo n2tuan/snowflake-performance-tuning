@@ -29,8 +29,8 @@ Objects, all in `PERF_LAB` (created by the data scripts):
 | Object | Detail |
 |---|---|
 | Database / schema | `PERF_LAB.QAS` (transient schema, 0-day retention) |
-| Warehouse | `PERF_LAB_QAS_WH` (MEDIUM, auto-suspend 60 s, QAS off) |
-| Table | `PERF_LAB.QAS.EVENTS`, 100M rows by default, not clustered |
+| Warehouse | `PERF_LAB_QAS_WH` (XSMALL for the experiment, LARGE only while loading; auto-suspend 60 s, QAS off) |
+| Table | `PERF_LAB.QAS.EVENTS`, 500M rows by default (about 55 GB), not clustered |
 
 `EVENTS` columns: `event_id` (unique), `event_ts` (random over 365 days), `user_id` (5M values), `session_id` (unique MD5, for point lookups), `event_type` (skewed: 70% view, 20% click, 6% add_to_cart, 3% purchase, 1% refund), `country` (20), `device` (4), `amount`, `payload` (120 random chars to add bytes).
 
@@ -46,13 +46,14 @@ snow sql -c <connection> -f data/02_generate_data.sql
 snow sql -c <connection> -f data/03_verify_data.sql
 ```
 
-- `02_generate_data.sql` sets the row count with `SET N_ROWS = ...` (default 100M, about 11 GB). Use 10M for a smoke test.
-- Loading 100M rows on the MEDIUM warehouse costs a few credits at most; the script suspends the warehouse at the end.
+- `02_generate_data.sql` sets the row count with `SET N_ROWS = ...` (default 500M, about 55 GB). Use 10M for a smoke test.
+- Loading 500M rows on LARGE costs roughly 1 credit; the script resizes the warehouse back to XSMALL and suspends it at the end.
+- The first attempt with 100M rows (11 GB, 416 partitions) was too small: see [Findings so far](#findings-so-far).
 - QAS requires Enterprise edition. The warehouse is created with QAS off so the baseline can run first.
 
 ## Experiment
 
-Warehouse: `PERF_LAB_QAS_WH` resized to SMALL for all phases. The warehouse is suspended and resumed before every query, and each query runs 3 times: run 1 is cold (empty local disk cache), runs 2-3 are warm. The result cache is off.
+Warehouse: `PERF_LAB_QAS_WH` resized to XSMALL for all phases. The warehouse is suspended and resumed before every query, and each query runs 3 times: run 1 is cold (empty local disk cache), runs 2-3 are warm. The result cache is off.
 
 | Query | Shape | Expectation |
 |---|---|---|
@@ -75,9 +76,13 @@ Run in order, from `scripts/`:
 Do not change the query text between scripts 01-03. The scripts are generated from one set of queries, so edit all three files together.
 
 Notes:
-- The baseline already scans the whole table (416 of 416 partitions), so differences come from compute, not pruning.
+- The baseline already scans the whole table (all partitions are scanned), so differences come from compute, not pruning.
 - Check `partitions_scanned` in the baseline: a much lower value than `partitions_total` would mean some automatic optimization is helping the baseline.
 - QAS timings vary with serverless capacity; repeat a phase if a run looks like an outlier.
+
+## Findings so far
+
+- **100M rows (11 GB, 416 partitions), SMALL warehouse:** `SYSTEM$ESTIMATE_QUERY_ACCELERATION` returned `ineligible` with `NO_LARGE_ENOUGH_SCAN` for `q1_point_lookup` (1.6 s, scanned 416/416 partitions, 1.56 GiB) and `q4_payload_search` (2.6 s). The table was fully scanned, so Optima did not help; the scan was simply too short for QAS. Raw JSON in [`results/100M_eligibility.md`](results/100M_eligibility.md). The table was then enlarged to 500M rows and the baseline moved to XSMALL.
 
 ## Results
 
@@ -89,3 +94,16 @@ Notes:
 ## Conclusion
 
 _When to use it, what it costs, caveats._
+
+### Inspecting a single query right away
+
+`SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY` lags by up to ~45 minutes. For one query straight after it ran, read its operator stats (use the query id from the Query History page or `LAST_QUERY_ID()`):
+
+```sql
+SELECT operator_type,
+       operator_statistics:pruning:partitions_scanned::NUMBER AS partitions_scanned,
+       operator_statistics:pruning:partitions_total::NUMBER   AS partitions_total,
+       operator_statistics:io:bytes_scanned::NUMBER           AS bytes_scanned
+FROM TABLE(GET_QUERY_OPERATOR_STATS('<query_id>'))
+WHERE operator_type = 'TableScan';
+```

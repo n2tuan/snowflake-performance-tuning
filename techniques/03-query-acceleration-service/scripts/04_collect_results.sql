@@ -1,9 +1,12 @@
 -- 04_collect_results.sql
--- Collects the metrics of every measured query from the last 24 hours (real time, no ACCOUNT_USAGE latency).
+-- Collects the metrics of every measured query from the last 24 hours.
+-- Reads SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY, which has the partition and QAS columns but a latency of up to
+-- ~45 minutes: run this after the experiment, not right away. (INFORMATION_SCHEMA.QUERY_HISTORY has no
+-- PARTITIONS_* columns.) For one query right now, use GET_QUERY_OPERATOR_STATS or the Query Profile instead.
+-- Needs access to the SNOWFLAKE database, so it runs as ACCOUNTADMIN.
 -- Export both result sets as CSV into ../results/ (for example results/runs.csv and results/summary.csv).
--- INFORMATION_SCHEMA.QUERY_HISTORY only returns queries of the current user, so run this as the same user.
 
-USE ROLE SYSADMIN;
+USE ROLE ACCOUNTADMIN;
 USE WAREHOUSE PERF_LAB_QAS_WH;
 USE SCHEMA PERF_LAB.QAS;
 ALTER SESSION SET QUERY_TAG = 'qas:collect';
@@ -28,10 +31,10 @@ SELECT
     query_acceleration_upscale_num_servers                          AS qas_servers,
     rows_produced,
     start_time
-FROM TABLE(PERF_LAB.INFORMATION_SCHEMA.QUERY_HISTORY(
-         END_TIME_RANGE_START => DATEADD('hour', -24, CURRENT_TIMESTAMP()),
-         RESULT_LIMIT         => 10000))
-WHERE query_tag IN ('qas:baseline', 'qas:eligibility', 'qas:sf2', 'qas:sf8', 'qas:sf16')
+FROM SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY
+WHERE start_time >= DATEADD('hour', -24, CURRENT_TIMESTAMP())
+  AND warehouse_name = 'PERF_LAB_QAS_WH'
+  AND query_tag IN ('qas:baseline', 'qas:eligibility', 'qas:sf2', 'qas:sf8', 'qas:sf16')
   AND query_text ILIKE 'SELECT /* q%'
   AND execution_status = 'SUCCESS';
 

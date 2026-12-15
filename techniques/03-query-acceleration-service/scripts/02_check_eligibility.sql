@@ -18,7 +18,7 @@ SET SID = (SELECT session_id FROM EVENTS WHERE event_id = 4242);
 -- ============================================================================
 -- Phase: qas:eligibility
 -- ============================================================================
-ALTER WAREHOUSE PERF_LAB_QAS_WH SET WAREHOUSE_SIZE = 'SMALL' ENABLE_QUERY_ACCELERATION = FALSE;
+ALTER WAREHOUSE PERF_LAB_QAS_WH SET WAREHOUSE_SIZE = 'XSMALL' ENABLE_QUERY_ACCELERATION = FALSE;
 
 ALTER SESSION SET QUERY_TAG = 'qas:eligibility';
 

@@ -4,15 +4,19 @@
 --
 -- Row count: change N_ROWS below. Rough guide (payload is ~120 incompressible chars per row):
 --   10,000,000   ~1.1 GB   quick smoke test
---   100,000,000  ~11 GB    default (measured: 11.08 GB); QAS effects start to show on a SMALL/XSMALL warehouse
---   500,000,000  ~55 GB    clearer effect, a few credits to load
+--   100,000,000  ~11 GB    measured: 11.08 GB, 416 partitions. Too small for QAS: q1 and q4 were
+--                          ineligible (NO_LARGE_ENOUGH_SCAN), see ../results/
+--   500,000,000  ~55 GB    default; roughly 2000 partitions, about 1 credit to load on LARGE
 -- If your account rejects a variable in GENERATOR(ROWCOUNT => $N_ROWS), replace $N_ROWS with a literal.
 
 USE ROLE SYSADMIN;
 USE WAREHOUSE PERF_LAB_QAS_WH;
 USE SCHEMA PERF_LAB.QAS;
 
-SET N_ROWS = 100000000;
+SET N_ROWS = 500000000;
+
+-- Load on a LARGE warehouse (about the same credits as a smaller one, but faster).
+ALTER WAREHOUSE PERF_LAB_QAS_WH SET WAREHOUSE_SIZE = 'LARGE';
 
 INSERT OVERWRITE INTO EVENTS
 WITH g AS (
@@ -49,5 +53,6 @@ SELECT
     RANDSTR(120, HASH(n, 7))                                                AS payload
 FROM h;
 
--- Suspend promptly to stop credit usage.
+-- Back to the experiment size and suspend promptly to stop credit usage.
+ALTER WAREHOUSE PERF_LAB_QAS_WH SET WAREHOUSE_SIZE = 'XSMALL';
 ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;

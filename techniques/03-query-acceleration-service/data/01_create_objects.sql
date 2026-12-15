@@ -13,9 +13,9 @@ CREATE TRANSIENT SCHEMA IF NOT EXISTS PERF_LAB.QAS
 
 -- Dedicated warehouse. QAS is deliberately OFF here: the baseline runs first,
 -- later scripts turn it on with ALTER WAREHOUSE ... SET ENABLE_QUERY_ACCELERATION = TRUE.
--- MEDIUM is used for loading; the experiment scripts resize it as needed.
+-- XSMALL is the size used by the experiment; 02_generate_data.sql temporarily resizes it to LARGE for loading.
 CREATE WAREHOUSE IF NOT EXISTS PERF_LAB_QAS_WH
-    WAREHOUSE_SIZE      = 'MEDIUM'
+    WAREHOUSE_SIZE      = 'XSMALL'
     AUTO_SUSPEND        = 60
     AUTO_RESUME         = TRUE
     INITIALLY_SUSPENDED = TRUE
