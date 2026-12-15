@@ -1,103 +1,60 @@
 # Query Acceleration Service (QAS)
 
-> Status: 🟡 In progress (data loaded, experiment scripts written, not yet run)
+> Status: 🟡 In progress (scripts rewritten for the sample data, not yet run)
 
-Test QAS on large scans with selective filters: use `SYSTEM$ESTIMATE_QUERY_ACCELERATION`, compare with QAS on and off, and vary the scale factor.
+Measure how much QAS speeds up queries with a large scan and a selective filter, and what it costs in serverless credits.
 
 - **Edition required:** Enterprise or higher
 
 ## Goal
 
-Check whether QAS shortens queries that scan a large table but return few rows, and what it costs in serverless credits.
+Check whether QAS shortens queries that scan a large table but return few rows, how the max scale factor changes the result, and what it costs.
 
 ## Hypothesis
 
-On a small warehouse, a selective filter on an unclustered column scans most of the table. QAS offloads part of that scan to serverless compute, so the query should get faster with the same warehouse size. Queries with large result sets, or whose filters prune well, should gain little or be reported ineligible.
+On a small warehouse, a selective filter on an unclustered column scans most of the table. QAS offloads part of that scan to serverless compute, so the query should get faster on the same warehouse size. Short scans, or queries that need a high-cardinality aggregation, should gain little or be reported ineligible.
+
+## Findings so far
+
+QAS only accepts queries with a large enough scan, and Snowflake does not publish the threshold. A self-generated table (100M and 500M rows, up to 55 GB) was **not** large enough: queries running 1.6 to 37 s on XSMALL were all `ineligible`. A heavy scan of `TPCH_SF1000.LINEITEM` (6B rows, 105 s on XSMALL) was `eligible`, with estimated times of 58 / 41 / 27 / 18 / 16 s at scale factors 1 / 2 / 4 / 8 / 10. Rule of thumb from these probes: the query must run for well over a minute on the warehouse. Details and raw JSON: [`results/eligibility_probes.md`](results/eligibility_probes.md).
 
 ## Layout
 
 | Folder | Contents |
 |---|---|
-| [`data/`](data/) | Test data scripts (prefer generating with SQL `GENERATOR`; do not commit large files) |
-| [`scripts/`](scripts/) | Experiment scripts, numbered in run order (`01_...`, `02_...`) |
-| [`results/`](results/) | Results: raw numbers (csv/json), query profile screenshots, notes |
+| [`scripts/`](scripts/) | Experiment scripts, numbered in run order |
+| [`results/`](results/) | Eligibility probes and (after the runs) CSV exports and notes |
 
-## Test data
-
-Objects, all in `PERF_LAB` (created by the data scripts):
-
-| Object | Detail |
-|---|---|
-| Database / schema | `PERF_LAB.QAS` (transient schema, 0-day retention) |
-| Warehouse | `PERF_LAB_QAS_WH` (XSMALL for the experiment, LARGE only while loading; auto-suspend 60 s, QAS off) |
-| Table | `PERF_LAB.QAS.EVENTS`, 500M rows by default (about 55 GB), not clustered |
-
-`EVENTS` columns: `event_id` (unique), `event_ts` (random over 365 days), `user_id` (5M values), `session_id` (unique MD5, for point lookups), `event_type` (skewed: 70% view, 20% click, 6% add_to_cart, 3% purchase, 1% refund), `country` (20), `device` (4), `amount`, `payload` (120 random chars to add bytes).
-
-Values are random and the table has no cluster key, so filters cannot prune micro-partitions. Data is deterministic (`HASH(n, salt)`), so reloading gives identical rows.
-
-## How to run
-
-Run the scripts in `data/` in order, from Snowsight or the CLI (adjust the connection name):
-
-```bash
-snow sql -c <connection> -f data/01_create_objects.sql
-snow sql -c <connection> -f data/02_generate_data.sql
-snow sql -c <connection> -f data/03_verify_data.sql
-```
-
-- `02_generate_data.sql` sets the row count with `SET N_ROWS = ...` (default 500M, about 55 GB). Use 10M for a smoke test.
-- Loading 500M rows on LARGE costs roughly 1 credit; the script resizes the warehouse back to XSMALL and suspends it at the end.
-- The first attempt with 100M rows (11 GB, 416 partitions) was too small: see [Findings so far](#findings-so-far).
-- QAS requires Enterprise edition. The warehouse is created with QAS off so the baseline can run first.
+There is no `data/` folder: the experiment reads the shared sample data `SNOWFLAKE_SAMPLE_DATA.TPCH_SF1000` and `TPCH_SF100`, so nothing is loaded and no storage is used.
 
 ## Experiment
 
-Warehouse: `PERF_LAB_QAS_WH` resized to XSMALL for all phases. The warehouse is suspended and resumed before every query, and each query runs 3 times: run 1 is cold (empty local disk cache), runs 2-3 are warm. The result cache is off.
+Warehouse `PERF_LAB_QAS_WH`, XSMALL for every phase. The warehouse is suspended and resumed before every query and each query runs 3 times: run 1 is cold (empty local disk cache), runs 2-3 are warm. The result cache is off.
 
 | Query | Shape | Expectation |
 |---|---|---|
-| `q1_point_lookup` | `WHERE session_id = <one value>`, 1 row | Eligible: full scan, tiny result |
-| `q2_filter_aggregate` | 4 selective filters + `COUNT`/`SUM`, a few hundred rows | Eligible |
-| `q3_topn_aggregate` | `GROUP BY user_id` (high cardinality) + top 10 | Control: little or no benefit |
-| `q4_payload_search` | `payload LIKE '%Zq9X%'`, wide column scan | Eligible |
+| `q1_comment_search` | `l_comment LIKE '%zqx%'` on SF1000, tiny result | Eligible (probe: 105 s, est. 16 s at SF 10) |
+| `q2_filter_aggregate` | `l_comment LIKE` + 2 numeric filters, `GROUP BY l_shipmode` on SF1000 | Probably eligible |
+| `q3_point_lookup` | `l_partkey = 1234567` on SF1000 (about 15 s) | Control: short scan, probe said ineligible (`OTHER`) |
+| `q4_groupby_topn` | `GROUP BY l_suppkey` + top 10 on SF100 | Control: high-cardinality aggregate |
 
-Run in order, from `scripts/`:
+Run in order, from Snowsight or the CLI (`snow sql -f scripts/<file>`):
 
 | Script | Purpose |
 |---|---|
-| `01_baseline.sql` | QAS off: baseline timings |
+| `00_setup.sql` | Create `PERF_LAB`, schema `QAS` and the warehouse; check the sample data is visible |
+| `01_baseline.sql` | QAS off: baseline timings (several minutes of XSMALL time) |
 | `02_check_eligibility.sql` | `SYSTEM$ESTIMATE_QUERY_ACCELERATION` for each query (save the JSON to `results/`) |
-| `03_qas_enabled.sql` | QAS on with max scale factor 2, 8 and 16 |
-| `04_collect_results.sql` | Elapsed time, bytes and partitions scanned, QAS columns (export CSV to `results/`) |
-| `05_qas_cost.sql` | QAS serverless credits vs warehouse credits (run a few hours later; ACCOUNT_USAGE latency) |
+| `03_qas_enabled.sql` | QAS on with max scale factor 2, 4 and 8 (estimates say 10 is the useful upper limit) |
+| `04_collect_results.sql` | Elapsed time, bytes and partitions scanned, QAS columns (needs ACCOUNTADMIN; `ACCOUNT_USAGE` lags up to ~45 min) |
+| `05_qas_cost.sql` | QAS serverless credits vs warehouse credits (run a few hours later) |
 | `99_cleanup.sql` | Disable QAS and suspend the warehouse |
 
-Do not change the query text between scripts 01-03. The scripts are generated from one set of queries, so edit all three files together.
+The query text in `01`, `02` and `03` must stay identical, so edit all three together.
 
-Notes:
-- The baseline already scans the whole table (all partitions are scanned), so differences come from compute, not pruning.
-- Check `partitions_scanned` in the baseline: a much lower value than `partitions_total` would mean some automatic optimization is helping the baseline.
-- QAS timings vary with serverless capacity; repeat a phase if a run looks like an outlier.
+Rough cost (estimate, not measured): about 1-2 credits of XSMALL time for the whole run, plus the QAS serverless credits, which scale with the scale factor and run time.
 
-## Findings so far
-
-- **100M rows (11 GB, 416 partitions), SMALL warehouse:** `SYSTEM$ESTIMATE_QUERY_ACCELERATION` returned `ineligible` with `NO_LARGE_ENOUGH_SCAN` for `q1_point_lookup` (1.6 s, scanned 416/416 partitions, 1.56 GiB) and `q4_payload_search` (2.6 s). The table was fully scanned, so Optima did not help; the scan was simply too short for QAS. Raw JSON in [`results/100M_eligibility.md`](results/100M_eligibility.md). The table was then enlarged to 500M rows and the baseline moved to XSMALL.
-
-## Results
-
-| Scenario | Elapsed (s) | Bytes scanned | Partitions scanned/total | Notes |
-|---|---|---|---|---|
-| Baseline | | | | |
-| After applying the technique | | | | |
-
-## Conclusion
-
-_When to use it, what it costs, caveats._
-
-### Inspecting a single query right away
-
-`SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY` lags by up to ~45 minutes. For one query straight after it ran, read its operator stats (use the query id from the Query History page or `LAST_QUERY_ID()`):
+To inspect one query right after it ran (the `ACCOUNT_USAGE` view lags), read its operator stats:
 
 ```sql
 SELECT operator_type,
@@ -107,3 +64,16 @@ SELECT operator_type,
 FROM TABLE(GET_QUERY_OPERATOR_STATS('<query_id>'))
 WHERE operator_type = 'TableScan';
 ```
+
+## Results
+
+| Query | Baseline cold (s) | Baseline warm (s) | SF 2 (s) | SF 4 (s) | SF 8 (s) | QAS scanned (GB) | Notes |
+|---|---|---|---|---|---|---|---|
+| `q1_comment_search` | | | | | | | |
+| `q2_filter_aggregate` | | | | | | | |
+| `q3_point_lookup` | | | | | | | |
+| `q4_groupby_topn` | | | | | | | |
+
+## Conclusion
+
+_When to use it, what it costs, caveats._

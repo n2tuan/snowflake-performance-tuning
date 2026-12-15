@@ -34,7 +34,7 @@ SELECT
 FROM SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY
 WHERE start_time >= DATEADD('hour', -24, CURRENT_TIMESTAMP())
   AND warehouse_name = 'PERF_LAB_QAS_WH'
-  AND query_tag IN ('qas:baseline', 'qas:eligibility', 'qas:sf2', 'qas:sf8', 'qas:sf16')
+  AND query_tag IN ('qas:baseline', 'qas:eligibility', 'qas:sf2', 'qas:sf4', 'qas:sf8')
   AND query_text ILIKE 'SELECT /* q%'
   AND execution_status = 'SUCCESS';
 
