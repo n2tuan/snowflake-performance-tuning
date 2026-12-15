@@ -3,7 +3,7 @@
 __pycache__/
 *.pyc
 .DS_Store
-# dữ liệu test lớn (sinh lại bằng script)
+# large test data (regenerate with the scripts)
 *.csv.gz
 *.parquet
 techniques/*/data/*.csv

@@ -1,38 +1,38 @@
-# Warehouse Sizing (Scale up)
+# Warehouse Sizing (Scale Up)
 
-> Trạng thái: ⬜ Chưa làm
+> Status: ⬜ Not started
 
-So sánh cùng một query trên XS → XL: thời gian, spilling, và chi phí credit ước tính.
+Run the same query on XS through XL and compare runtime, spilling and estimated credit cost.
 
-- **Yêu cầu edition:** Standard
+- **Edition required:** Standard
 
-## Mục tiêu
+## Goal
 
-_Muốn kiểm chứng điều gì?_
+_What do we want to verify?_
 
-## Giả thuyết
+## Hypothesis
 
-_Kỳ vọng kết quả thế nào, dựa trên cơ sở nào?_
+_What result do we expect, and why?_
 
-## Cấu trúc
+## Layout
 
-| Thư mục | Nội dung |
+| Folder | Contents |
 |---|---|
-| [`data/`](data/) | Script/dữ liệu test (ưu tiên sinh bằng SQL `GENERATOR`, không commit file lớn) |
-| [`scripts/`](scripts/) | Script chạy thử nghiệm, đánh số theo thứ tự chạy (`01_...`, `02_...`) |
-| [`results/`](results/) | Kết quả: số liệu thô (csv/json), ảnh query profile, ghi chú |
+| [`data/`](data/) | Test data scripts (prefer generating with SQL `GENERATOR`; do not commit large files) |
+| [`scripts/`](scripts/) | Experiment scripts, numbered in run order (`01_...`, `02_...`) |
+| [`results/`](results/) | Results: raw numbers (csv/json), query profile screenshots, notes |
 
-## Cách chạy
+## How to run
 
-_Điền khi triển khai._
+_Fill in when the experiment is implemented._
 
-## Kết quả
+## Results
 
-| Kịch bản | Elapsed (s) | Bytes scanned | Partitions scanned/total | Ghi chú |
+| Scenario | Elapsed (s) | Bytes scanned | Partitions scanned/total | Notes |
 |---|---|---|---|---|
 | Baseline | | | | |
-| Sau khi áp dụng | | | | |
+| After applying the technique | | | | |
 
-## Kết luận
+## Conclusion
 
-_Khi nào nên dùng, chi phí đi kèm, lưu ý._
+_When to use it, what it costs, caveats._
