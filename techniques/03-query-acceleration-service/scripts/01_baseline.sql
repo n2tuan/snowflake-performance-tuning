@@ -1,5 +1,5 @@
 -- 01_baseline.sql
--- Baseline: QAS OFF, SMALL warehouse. Each query runs 3 times (run 1 is cold, runs 2-3 are warm).
+-- Baseline: QAS OFF, SMALL warehouse. Each query runs 3 times (run 1 is cold, runs 2-3 are warm; the warehouse is suspended and resumed before every query).
 -- Results are read later by 04_collect_results.sql using the QUERY_TAG and the /* qN_... */ labels.
 -- Do not edit the query text between phases: the later phases must run identical queries.
 
@@ -19,12 +19,12 @@ SET SID = (SELECT session_id FROM EVENTS WHERE event_id = 4242);
 -- ============================================================================
 ALTER WAREHOUSE PERF_LAB_QAS_WH SET WAREHOUSE_SIZE = 'SMALL' ENABLE_QUERY_ACCELERATION = FALSE;
 
--- Cold start: suspend + resume clears the local disk cache, so run 1 reads from remote storage.
+ALTER SESSION SET QUERY_TAG = 'qas:baseline';
+
+-- Cold start for this query: suspend + resume clears the local disk cache, so run 1 reads from remote storage.
 -- If SUSPEND fails with "Invalid state", the warehouse was already suspended; ignore the error.
 ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
 ALTER WAREHOUSE PERF_LAB_QAS_WH RESUME IF SUSPENDED;
-
-ALTER SESSION SET QUERY_TAG = 'qas:baseline';
 
 -- Q1 point lookup on a unique, unclustered column (selective, 1 row)
 -- run 1
@@ -40,6 +40,11 @@ SELECT /* q1_point_lookup */ event_id, event_ts, user_id, event_type, amount
 FROM EVENTS
 WHERE session_id = $SID;
 
+-- Cold start for this query: suspend + resume clears the local disk cache, so run 1 reads from remote storage.
+-- If SUSPEND fails with "Invalid state", the warehouse was already suspended; ignore the error.
+ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
+ALTER WAREHOUSE PERF_LAB_QAS_WH RESUME IF SUSPENDED;
+
 -- Q2 selective multi-column filter + aggregate (large scan, tiny result)
 -- run 1
 SELECT /* q2_filter_aggregate */ COUNT(*) AS n, SUM(amount) AS total
@@ -53,6 +58,11 @@ WHERE event_type = 'refund' AND country = 'VN' AND device = 'ios' AND amount > 4
 SELECT /* q2_filter_aggregate */ COUNT(*) AS n, SUM(amount) AS total
 FROM EVENTS
 WHERE event_type = 'refund' AND country = 'VN' AND device = 'ios' AND amount > 4900;
+
+-- Cold start for this query: suspend + resume clears the local disk cache, so run 1 reads from remote storage.
+-- If SUSPEND fails with "Invalid state", the warehouse was already suspended; ignore the error.
+ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
+ALTER WAREHOUSE PERF_LAB_QAS_WH RESUME IF SUSPENDED;
 
 -- Q3 high-cardinality GROUP BY + top-N (control: expected to benefit little or be ineligible)
 -- run 1
@@ -76,6 +86,11 @@ WHERE event_type = 'purchase'
 GROUP BY user_id
 ORDER BY total DESC
 LIMIT 10;
+
+-- Cold start for this query: suspend + resume clears the local disk cache, so run 1 reads from remote storage.
+-- If SUSPEND fails with "Invalid state", the warehouse was already suspended; ignore the error.
+ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
+ALTER WAREHOUSE PERF_LAB_QAS_WH RESUME IF SUSPENDED;
 
 -- Q4 substring search on the wide payload column (heavy scan, few matches)
 -- run 1

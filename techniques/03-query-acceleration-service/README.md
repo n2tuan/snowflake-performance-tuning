@@ -52,7 +52,7 @@ snow sql -c <connection> -f data/03_verify_data.sql
 
 ## Experiment
 
-Warehouse: `PERF_LAB_QAS_WH` resized to SMALL for all phases. Each phase starts cold (suspend + resume) and runs every query 3 times: run 1 is cold, runs 2-3 are warm. The result cache is off.
+Warehouse: `PERF_LAB_QAS_WH` resized to SMALL for all phases. The warehouse is suspended and resumed before every query, and each query runs 3 times: run 1 is cold (empty local disk cache), runs 2-3 are warm. The result cache is off.
 
 | Query | Shape | Expectation |
 |---|---|---|
