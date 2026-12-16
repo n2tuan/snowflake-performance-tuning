@@ -1,6 +1,6 @@
 # Query Acceleration Service (QAS)
 
-> Status: 🟢 Timings and per-query credits collected (2026-12-16); comparison with a bigger warehouse not run
+> Status: 🟢 Timings, per-query credits and billed credits collected; comparison with a bigger warehouse not run
 
 Measure how much QAS speeds up queries with a large scan and a selective filter, and what it costs in serverless credits.
 
@@ -46,7 +46,8 @@ Run in order, from Snowsight or the CLI (`snow sql -f scripts/<file>`):
 | `03_qas_enabled.sql` | QAS on with max scale factor 2, 4 and 8 (estimates say 10 is the useful upper limit) |
 | `04_collect_results.sql` | Elapsed time, bytes and partitions scanned, QAS columns (needs ACCOUNTADMIN; `ACCOUNT_USAGE` lags up to ~45 min) |
 | `05_qas_cost.sql` | QAS serverless credits vs warehouse credits, in total and per query and phase (run a few hours later) |
-| `06_busy_warehouse_cost.sql` | Billed credits without suspending between queries, one warehouse per setting (not run yet; part 2 at least 3 hours later) |
+| `06_busy_warehouse_cost.sql` | Billed credits without suspending between queries, one warehouse per setting (part 2 at least 3 hours later) |
+| `07_bigger_warehouse_cost.sql` | Same test on SMALL and MEDIUM without QAS, to compare with 06 (not run yet) |
 | `99_cleanup.sql` | Disable QAS and suspend the warehouse |
 
 The query text in `01`, `02` and `03` must stay identical, so edit all three together.
@@ -82,19 +83,25 @@ Speedup vs baseline (warm medians):
 
 ### Cost per query
 
-Average credits per query, from `05_qas_cost.sql` ([`results/cost_per_query.csv`](results/cost_per_query.csv); the `q1_point_lookup` and `q4_payload_search` rows there are from an earlier experiment). Two views, because they disagree:
+Average credits per query with a suspend/resume before every query, from `QUERY_ATTRIBUTION_HISTORY` in `05_qas_cost.sql` ([`results/cost_per_query.csv`](results/cost_per_query.csv); the `q1_point_lookup` and `q4_payload_search` rows there are from an earlier experiment).
 
-- **Attributed**: `QUERY_ATTRIBUTION_HISTORY`, warehouse credits plus QAS credits.
-- **Run time**: QAS credits plus `average elapsed / 3600` × 1 credit/hour (XSMALL), computed here. It ignores idle time and the 60 s minimum billed on each resume.
+| Query | Baseline | SF 2 | SF 4 | SF 8 |
+|---|---|---|---|---|
+| `q1_comment_search` | 0.0452 | 0.0451 | 0.0408 | 0.0395 |
+| `q2_filter_aggregate` | 0.0362 | 0.0352 | 0.0343 | 0.0350 |
 
-| Query | View | Baseline | SF 2 | SF 4 | SF 8 |
-|---|---|---|---|---|---|
-| `q1_comment_search` | attributed | 0.0452 | 0.0451 | 0.0408 | 0.0395 |
-| `q1_comment_search` | run time | 0.0272 | 0.0344 | 0.0352 | 0.0350 |
-| `q2_filter_aggregate` | attributed | 0.0362 | 0.0352 | 0.0343 | 0.0350 |
-| `q2_filter_aggregate` | run time | 0.0259 | 0.0305 | 0.0322 | 0.0323 |
+### Billed credits (warehouse not suspended between queries)
 
-The attributed warehouse credits are 1.4-1.7 times higher than run time would explain for q1 and q2 at baseline (and far higher for the queries of a few seconds in the earlier experiment), probably because of the suspend/resume before every query.
+The main cost measurement. From `06_busy_warehouse_cost.sql` ([`results/busy_warehouse_cost.csv`](results/busy_warehouse_cost.csv)): q1 and q2, three rounds back to back (6 queries) on one warehouse per setting. Credits come from the metering views.
+
+| Setting | Total elapsed (s) | Speedup | Warehouse credits | QAS credits | Total credits | vs QAS off |
+|---|---|---|---|---|---|---|
+| QAS off | 572.0 | 1.0x | 0.2419 | 0.0000 | 0.2419 | |
+| SF 2 | 255.8 | 2.2x | 0.1028 | 0.1347 | 0.2375 | -2% |
+| SF 4 | 157.8 | 3.6x | 0.0623 | 0.1557 | 0.2179 | -10% |
+| SF 8 | 104.8 | 5.5x | 0.0428 | 0.1775 | 0.2203 | -9% |
+
+The lab warehouses are **generation 2** (Gen2), which bills at a higher rate than the 1 credit/hour of a Gen1 XSMALL; that fits warehouse credits being 1.4-1.5 times `elapsed / 3600` in every row.
 
 Notes:
 
@@ -106,8 +113,8 @@ Notes:
 ## Conclusion
 
 - **Big, scan-bound queries benefit a lot.** On XSMALL, q1 and q2 (about 60-86 GB scanned, about 95 s without QAS) dropped to about 37 s at scale factor 2, 27 s at 4 and 20 s at 8. For q1 that matches `SYSTEM$ESTIMATE_QUERY_ACCELERATION` (41 / 27 / 18 s).
-- **Best setting here: SF 8.** Total cost per query for q1 and q2 is nearly flat across SF 2, 4 and 8 (within about 13% in either view), while SF 8 is about twice as fast as SF 2. The scale factor is a ceiling, not a fixed charge. SF 4 is the more cautious choice; values above 8 were not tested.
-- **Cheaper or dearer than no QAS depends on how you count.** Attributed credits say q1 and q2 cost the same or up to 13% less with QAS. On run time alone they cost about 20-30% more. Either way, the 4.7x speedup at SF 8 costs less than 0.01 extra credits per query.
+- **Best setting here: SF 8.** In the billed test it costs about the same as SF 4 (1% more) and takes 34% less time, and it is 2.4 times faster than SF 2 for 7% fewer credits. The scale factor is a ceiling, not a fixed charge. Values above 8 were not tested.
+- **QAS was not more expensive.** For the same 6 queries it billed 2-10% fewer credits than QAS off while running 2.2-5.5x faster. The per-query attribution points the same way. This was measured once, and the 2% at SF 2 is too small to tell apart from noise.
 - **Short queries are out of scope.** The earlier probes marked queries running a few seconds to 37 s on XSMALL as ineligible.
 - **Not tested: a bigger warehouse.** Run q1 and q2 on SMALL and MEDIUM without QAS to see whether it reaches the same speed for fewer credits.
-- **Caveats.** One account, one day, 3 runs per cell, a shared sample table, result cache off. Treat the numbers as indicative, not as a benchmark.
+- **Caveats.** Gen2 warehouses only: Gen1 has a different rate and speed, so the cost comparison may not hold there. One account, one day, 3 runs per cell, a shared sample table, result cache off. Treat the numbers as indicative, not as a benchmark.

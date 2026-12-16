@@ -202,7 +202,7 @@ $$;
 -- PART 2: billed credits (run at least 3 hours after PART 1)
 -- ############################################################################
 USE ROLE ACCOUNTADMIN;
-USE WAREHOUSE PERF_LAB_QAS_BUSY_OFF;
+USE WAREHOUSE PERF_LAB_QAS_WH;
 ALTER SESSION SET QUERY_TAG = 'qas:collect';
 
 -- Expect queries = 6 for every warehouse. total_credits is what the 6 queries really cost.
