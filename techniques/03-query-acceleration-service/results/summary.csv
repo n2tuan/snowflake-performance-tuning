@@ -1,0 +1,13 @@
+QUERY_LABEL,PHASE,COLD_ELAPSED_S,WARM_ELAPSED_S,SCANNED_GB,QAS_SCANNED_GB,QAS_UPPER_LIMIT_SF
+q1_comment_search,qas:baseline,102.79,95.24500,59.389,0,10
+q1_comment_search,qas:sf2,44.29,38.92000,24.45,0,16
+q1_comment_search,qas:sf4,30.39,26.59000,16.832,0,16
+q1_comment_search,qas:sf8,17.63,20.44000,11.562,0,18
+q2_filter_aggregate,qas:baseline,98.83,90.47500,85.891,0,9
+q2_filter_aggregate,qas:sf2,37.17,35.49500,32.768,52.914,19
+q2_filter_aggregate,qas:sf4,29.48,27.62500,22.637,65.998,22
+q2_filter_aggregate,qas:sf8,18.30,19.32000,14.734,71.009,15
+q3_point_lookup,qas:baseline,17.38,13.99000,21.075,0,1
+q3_point_lookup,qas:sf2,7.32,7.99000,13.11,7.669,4
+q3_point_lookup,qas:sf4,19.83,8.73000,12.248,0,4
+q3_point_lookup,qas:sf8,4.81,9.28500,11.997,0,7
