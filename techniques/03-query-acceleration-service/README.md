@@ -25,7 +25,7 @@ QAS only accepts queries with a large enough scan, and Snowflake does not publis
 | [`scripts/`](scripts/) | Experiment scripts, numbered in run order |
 | [`results/`](results/) | Eligibility probes and (after the runs) CSV exports and notes |
 
-There is no `data/` folder: the experiment reads the shared sample data `SNOWFLAKE_SAMPLE_DATA.TPCH_SF1000` and `TPCH_SF100`, so nothing is loaded and no storage is used.
+There is no `data/` folder and no database or schema to create: the experiment reads the shared, read-only sample data `SNOWFLAKE_SAMPLE_DATA.TPCH_SF1000` and `TPCH_SF100`, so nothing is loaded and no storage is used. Only a dedicated warehouse is created, because QAS is enabled per warehouse.
 
 ## Experiment
 
@@ -42,7 +42,7 @@ Run in order, from Snowsight or the CLI (`snow sql -f scripts/<file>`):
 
 | Script | Purpose |
 |---|---|
-| `00_setup.sql` | Create `PERF_LAB`, schema `QAS` and the warehouse; check the sample data is visible |
+| `00_setup.sql` | Create the warehouse `PERF_LAB_QAS_WH`; check the sample data is visible |
 | `01_baseline.sql` | QAS off: baseline timings (several minutes of XSMALL time) |
 | `02_check_eligibility.sql` | `SYSTEM$ESTIMATE_QUERY_ACCELERATION` for each query (save the JSON to `results/`) |
 | `03_qas_enabled.sql` | QAS on with max scale factor 2, 4 and 8 (estimates say 10 is the useful upper limit) |
