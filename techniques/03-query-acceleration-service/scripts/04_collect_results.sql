@@ -30,7 +30,7 @@ WITH qas_runs AS (
         percentage_scanned_from_cache                                   AS pct_from_cache,
         ROUND(query_acceleration_bytes_scanned / POWER(1024, 3), 3)     AS qas_scanned_gb,
         query_acceleration_partitions_scanned                           AS qas_partitions_scanned,
-        query_acceleration_upscale_num_servers                          AS qas_servers,
+        query_acceleration_upper_limit_scale_factor                     AS qas_upper_limit_sf,
         rows_produced,
         start_time
     FROM SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY
@@ -62,7 +62,7 @@ WITH qas_runs AS (
         percentage_scanned_from_cache                                   AS pct_from_cache,
         ROUND(query_acceleration_bytes_scanned / POWER(1024, 3), 3)     AS qas_scanned_gb,
         query_acceleration_partitions_scanned                           AS qas_partitions_scanned,
-        query_acceleration_upscale_num_servers                          AS qas_servers,
+        query_acceleration_upper_limit_scale_factor                     AS qas_upper_limit_sf,
         rows_produced,
         start_time
     FROM SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY
@@ -79,7 +79,7 @@ SELECT
     MEDIAN(IFF(run_no > 1, elapsed_s, NULL))               AS warm_elapsed_s,
     MAX(scanned_gb)                                        AS scanned_gb,
     MAX(qas_scanned_gb)                                    AS qas_scanned_gb,
-    MAX(qas_servers)                                       AS qas_servers
+    MAX(qas_upper_limit_sf)                                AS qas_upper_limit_sf
 FROM qas_runs
 WHERE phase <> 'qas:eligibility'
 GROUP BY query_label, phase
