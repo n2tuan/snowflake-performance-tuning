@@ -25,4 +25,10 @@ SELECT COUNT(*) AS lineitem_sf1000_rows FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF1000.L
 -- see results/eligibility_probes.md). If you created it, drop it to stop paying for its storage (destructive):
 -- DROP DATABASE IF EXISTS PERF_LAB;
 
-ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
+EXECUTE IMMEDIATE $$
+BEGIN
+    ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
+EXCEPTION
+    WHEN OTHER THEN NULL;  -- already suspended ("Invalid state"): nothing to do
+END;
+$$;

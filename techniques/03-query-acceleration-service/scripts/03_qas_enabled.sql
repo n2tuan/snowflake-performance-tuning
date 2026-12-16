@@ -18,8 +18,14 @@ ALTER WAREHOUSE PERF_LAB_QAS_WH SET WAREHOUSE_SIZE = 'XSMALL' ENABLE_QUERY_ACCEL
 ALTER SESSION SET QUERY_TAG = 'qas:sf2';
 
 -- Cold start for this query: suspend + resume clears the local disk cache, so run 1 reads from remote storage.
--- If SUSPEND fails with "Invalid state", the warehouse was already suspended; ignore the error.
-ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
+-- SUSPEND is wrapped in a block that ignores "Invalid state" (raised when the warehouse is already suspended).
+EXECUTE IMMEDIATE $$
+BEGIN
+    ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
+EXCEPTION
+    WHEN OTHER THEN NULL;  -- already suspended ("Invalid state"): nothing to do
+END;
+$$;
 ALTER WAREHOUSE PERF_LAB_QAS_WH RESUME IF SUSPENDED;
 
 -- Q1 selective filter on the wide l_comment column, tiny result (heavy scan, ~100 s on XSMALL; eligible in the probe)
@@ -37,8 +43,14 @@ FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF1000.LINEITEM
 WHERE l_comment LIKE '%zqx%';
 
 -- Cold start for this query: suspend + resume clears the local disk cache, so run 1 reads from remote storage.
--- If SUSPEND fails with "Invalid state", the warehouse was already suspended; ignore the error.
-ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
+-- SUSPEND is wrapped in a block that ignores "Invalid state" (raised when the warehouse is already suspended).
+EXECUTE IMMEDIATE $$
+BEGIN
+    ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
+EXCEPTION
+    WHEN OTHER THEN NULL;  -- already suspended ("Invalid state"): nothing to do
+END;
+$$;
 ALTER WAREHOUSE PERF_LAB_QAS_WH RESUME IF SUSPENDED;
 
 -- Q2 multi-column filter + small aggregate (heavy scan, 7 result rows)
@@ -62,8 +74,14 @@ GROUP BY l_shipmode
 ORDER BY l_shipmode;
 
 -- Cold start for this query: suspend + resume clears the local disk cache, so run 1 reads from remote storage.
--- If SUSPEND fails with "Invalid state", the warehouse was already suspended; ignore the error.
-ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
+-- SUSPEND is wrapped in a block that ignores "Invalid state" (raised when the warehouse is already suspended).
+EXECUTE IMMEDIATE $$
+BEGIN
+    ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
+EXCEPTION
+    WHEN OTHER THEN NULL;  -- already suspended ("Invalid state"): nothing to do
+END;
+$$;
 ALTER WAREHOUSE PERF_LAB_QAS_WH RESUME IF SUSPENDED;
 
 -- Q3 point lookup on l_partkey (control: short scan, ~15 s; reported ineligible with reason OTHER in the probe)
@@ -88,8 +106,14 @@ ALTER WAREHOUSE PERF_LAB_QAS_WH SET WAREHOUSE_SIZE = 'XSMALL' ENABLE_QUERY_ACCEL
 ALTER SESSION SET QUERY_TAG = 'qas:sf4';
 
 -- Cold start for this query: suspend + resume clears the local disk cache, so run 1 reads from remote storage.
--- If SUSPEND fails with "Invalid state", the warehouse was already suspended; ignore the error.
-ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
+-- SUSPEND is wrapped in a block that ignores "Invalid state" (raised when the warehouse is already suspended).
+EXECUTE IMMEDIATE $$
+BEGIN
+    ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
+EXCEPTION
+    WHEN OTHER THEN NULL;  -- already suspended ("Invalid state"): nothing to do
+END;
+$$;
 ALTER WAREHOUSE PERF_LAB_QAS_WH RESUME IF SUSPENDED;
 
 -- Q1 selective filter on the wide l_comment column, tiny result (heavy scan, ~100 s on XSMALL; eligible in the probe)
@@ -107,8 +131,14 @@ FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF1000.LINEITEM
 WHERE l_comment LIKE '%zqx%';
 
 -- Cold start for this query: suspend + resume clears the local disk cache, so run 1 reads from remote storage.
--- If SUSPEND fails with "Invalid state", the warehouse was already suspended; ignore the error.
-ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
+-- SUSPEND is wrapped in a block that ignores "Invalid state" (raised when the warehouse is already suspended).
+EXECUTE IMMEDIATE $$
+BEGIN
+    ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
+EXCEPTION
+    WHEN OTHER THEN NULL;  -- already suspended ("Invalid state"): nothing to do
+END;
+$$;
 ALTER WAREHOUSE PERF_LAB_QAS_WH RESUME IF SUSPENDED;
 
 -- Q2 multi-column filter + small aggregate (heavy scan, 7 result rows)
@@ -132,8 +162,14 @@ GROUP BY l_shipmode
 ORDER BY l_shipmode;
 
 -- Cold start for this query: suspend + resume clears the local disk cache, so run 1 reads from remote storage.
--- If SUSPEND fails with "Invalid state", the warehouse was already suspended; ignore the error.
-ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
+-- SUSPEND is wrapped in a block that ignores "Invalid state" (raised when the warehouse is already suspended).
+EXECUTE IMMEDIATE $$
+BEGIN
+    ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
+EXCEPTION
+    WHEN OTHER THEN NULL;  -- already suspended ("Invalid state"): nothing to do
+END;
+$$;
 ALTER WAREHOUSE PERF_LAB_QAS_WH RESUME IF SUSPENDED;
 
 -- Q3 point lookup on l_partkey (control: short scan, ~15 s; reported ineligible with reason OTHER in the probe)
@@ -158,8 +194,14 @@ ALTER WAREHOUSE PERF_LAB_QAS_WH SET WAREHOUSE_SIZE = 'XSMALL' ENABLE_QUERY_ACCEL
 ALTER SESSION SET QUERY_TAG = 'qas:sf8';
 
 -- Cold start for this query: suspend + resume clears the local disk cache, so run 1 reads from remote storage.
--- If SUSPEND fails with "Invalid state", the warehouse was already suspended; ignore the error.
-ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
+-- SUSPEND is wrapped in a block that ignores "Invalid state" (raised when the warehouse is already suspended).
+EXECUTE IMMEDIATE $$
+BEGIN
+    ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
+EXCEPTION
+    WHEN OTHER THEN NULL;  -- already suspended ("Invalid state"): nothing to do
+END;
+$$;
 ALTER WAREHOUSE PERF_LAB_QAS_WH RESUME IF SUSPENDED;
 
 -- Q1 selective filter on the wide l_comment column, tiny result (heavy scan, ~100 s on XSMALL; eligible in the probe)
@@ -177,8 +219,14 @@ FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF1000.LINEITEM
 WHERE l_comment LIKE '%zqx%';
 
 -- Cold start for this query: suspend + resume clears the local disk cache, so run 1 reads from remote storage.
--- If SUSPEND fails with "Invalid state", the warehouse was already suspended; ignore the error.
-ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
+-- SUSPEND is wrapped in a block that ignores "Invalid state" (raised when the warehouse is already suspended).
+EXECUTE IMMEDIATE $$
+BEGIN
+    ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
+EXCEPTION
+    WHEN OTHER THEN NULL;  -- already suspended ("Invalid state"): nothing to do
+END;
+$$;
 ALTER WAREHOUSE PERF_LAB_QAS_WH RESUME IF SUSPENDED;
 
 -- Q2 multi-column filter + small aggregate (heavy scan, 7 result rows)
@@ -202,8 +250,14 @@ GROUP BY l_shipmode
 ORDER BY l_shipmode;
 
 -- Cold start for this query: suspend + resume clears the local disk cache, so run 1 reads from remote storage.
--- If SUSPEND fails with "Invalid state", the warehouse was already suspended; ignore the error.
-ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
+-- SUSPEND is wrapped in a block that ignores "Invalid state" (raised when the warehouse is already suspended).
+EXECUTE IMMEDIATE $$
+BEGIN
+    ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
+EXCEPTION
+    WHEN OTHER THEN NULL;  -- already suspended ("Invalid state"): nothing to do
+END;
+$$;
 ALTER WAREHOUSE PERF_LAB_QAS_WH RESUME IF SUSPENDED;
 
 -- Q3 point lookup on l_partkey (control: short scan, ~15 s; reported ineligible with reason OTHER in the probe)
