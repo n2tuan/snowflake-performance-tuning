@@ -71,28 +71,3 @@ FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF1000.LINEITEM
 WHERE l_comment LIKE '%furiously%express%' AND l_discount = 0.10 AND l_quantity > 49
 GROUP BY l_shipmode
 ORDER BY l_shipmode;
-
--- Cold start for this query: suspend + resume clears the local disk cache, so run 1 reads from remote storage.
--- SUSPEND is wrapped in a block that ignores "Invalid state" (raised when the warehouse is already suspended).
-EXECUTE IMMEDIATE $$
-BEGIN
-    ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
-EXCEPTION
-    WHEN OTHER THEN NULL;  -- already suspended ("Invalid state"): nothing to do
-END;
-$$;
-ALTER WAREHOUSE PERF_LAB_QAS_WH RESUME IF SUSPENDED;
-
--- Q3 point lookup on l_partkey (control: short scan, ~15 s; reported ineligible with reason OTHER in the probe)
--- run 1
-SELECT /* q3_point_lookup */ COUNT(*) AS n, SUM(l_extendedprice) AS revenue
-FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF1000.LINEITEM
-WHERE l_partkey = 1234567;
--- run 2
-SELECT /* q3_point_lookup */ COUNT(*) AS n, SUM(l_extendedprice) AS revenue
-FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF1000.LINEITEM
-WHERE l_partkey = 1234567;
--- run 3
-SELECT /* q3_point_lookup */ COUNT(*) AS n, SUM(l_extendedprice) AS revenue
-FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF1000.LINEITEM
-WHERE l_partkey = 1234567;
