@@ -25,7 +25,7 @@ QAS only accepts queries with a large enough scan, and Snowflake does not publis
 | [`scripts/`](scripts/) | Experiment scripts, numbered in run order |
 | [`results/`](results/) | Eligibility probes and (after the runs) CSV exports and notes |
 
-There is no `data/` folder and no database or schema to create: the experiment reads the shared, read-only sample data `SNOWFLAKE_SAMPLE_DATA.TPCH_SF1000` and `TPCH_SF100`, so nothing is loaded and no storage is used. Only a dedicated warehouse is created, because QAS is enabled per warehouse.
+There is no `data/` folder and no database or schema to create: the experiment reads one shared, read-only sample table, `SNOWFLAKE_SAMPLE_DATA.TPCH_SF1000.LINEITEM` (about 6B rows), so nothing is loaded and no storage is used. Only a dedicated warehouse is created, because QAS is enabled per warehouse.
 
 ## Experiment
 
@@ -36,7 +36,6 @@ Warehouse `PERF_LAB_QAS_WH`, XSMALL for every phase. The warehouse is suspended 
 | `q1_comment_search` | `l_comment LIKE '%zqx%'` on SF1000, tiny result | Eligible (probe: 105 s, est. 16 s at SF 10) |
 | `q2_filter_aggregate` | `l_comment LIKE` + 2 numeric filters, `GROUP BY l_shipmode` on SF1000 | Probably eligible |
 | `q3_point_lookup` | `l_partkey = 1234567` on SF1000 (about 15 s) | Control: short scan, probe said ineligible (`OTHER`) |
-| `q4_groupby_topn` | `GROUP BY l_suppkey` + top 10 on SF100 | Control: high-cardinality aggregate |
 
 Run in order, from Snowsight or the CLI (`snow sql -f scripts/<file>`):
 
@@ -72,7 +71,6 @@ WHERE operator_type = 'TableScan';
 | `q1_comment_search` | | | | | | | |
 | `q2_filter_aggregate` | | | | | | | |
 | `q3_point_lookup` | | | | | | | |
-| `q4_groupby_topn` | | | | | | | |
 
 ## Conclusion
 

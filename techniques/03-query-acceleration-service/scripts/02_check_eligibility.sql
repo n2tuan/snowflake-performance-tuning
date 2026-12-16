@@ -50,16 +50,3 @@ SELECT /* q3_point_lookup */ COUNT(*) AS n, SUM(l_extendedprice) AS revenue
 FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF1000.LINEITEM
 WHERE l_partkey = 1234567;
 SELECT PARSE_JSON(SYSTEM$ESTIMATE_QUERY_ACCELERATION(LAST_QUERY_ID())) AS q3_acceleration_estimate;
-
--- Cold start for this query: suspend + resume clears the local disk cache, so run 1 reads from remote storage.
--- If SUSPEND fails with "Invalid state", the warehouse was already suspended; ignore the error.
-ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
-ALTER WAREHOUSE PERF_LAB_QAS_WH RESUME IF SUSPENDED;
-
--- Q4 high-cardinality GROUP BY + top-N on the 600M-row table (control: expected to benefit little or be ineligible)
-SELECT /* q4_groupby_topn */ l_suppkey, COUNT(*) AS n, SUM(l_extendedprice) AS revenue
-FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF100.LINEITEM
-GROUP BY l_suppkey
-ORDER BY revenue DESC
-LIMIT 10;
-SELECT PARSE_JSON(SYSTEM$ESTIMATE_QUERY_ACCELERATION(LAST_QUERY_ID())) AS q4_acceleration_estimate;

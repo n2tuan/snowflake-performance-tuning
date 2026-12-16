@@ -80,30 +80,6 @@ SELECT /* q3_point_lookup */ COUNT(*) AS n, SUM(l_extendedprice) AS revenue
 FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF1000.LINEITEM
 WHERE l_partkey = 1234567;
 
--- Cold start for this query: suspend + resume clears the local disk cache, so run 1 reads from remote storage.
--- If SUSPEND fails with "Invalid state", the warehouse was already suspended; ignore the error.
-ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
-ALTER WAREHOUSE PERF_LAB_QAS_WH RESUME IF SUSPENDED;
-
--- Q4 high-cardinality GROUP BY + top-N on the 600M-row table (control: expected to benefit little or be ineligible)
--- run 1
-SELECT /* q4_groupby_topn */ l_suppkey, COUNT(*) AS n, SUM(l_extendedprice) AS revenue
-FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF100.LINEITEM
-GROUP BY l_suppkey
-ORDER BY revenue DESC
-LIMIT 10;
--- run 2
-SELECT /* q4_groupby_topn */ l_suppkey, COUNT(*) AS n, SUM(l_extendedprice) AS revenue
-FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF100.LINEITEM
-GROUP BY l_suppkey
-ORDER BY revenue DESC
-LIMIT 10;
--- run 3
-SELECT /* q4_groupby_topn */ l_suppkey, COUNT(*) AS n, SUM(l_extendedprice) AS revenue
-FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF100.LINEITEM
-GROUP BY l_suppkey
-ORDER BY revenue DESC
-LIMIT 10;
 
 -- ============================================================================
 -- Phase: qas:sf4
@@ -174,30 +150,6 @@ SELECT /* q3_point_lookup */ COUNT(*) AS n, SUM(l_extendedprice) AS revenue
 FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF1000.LINEITEM
 WHERE l_partkey = 1234567;
 
--- Cold start for this query: suspend + resume clears the local disk cache, so run 1 reads from remote storage.
--- If SUSPEND fails with "Invalid state", the warehouse was already suspended; ignore the error.
-ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
-ALTER WAREHOUSE PERF_LAB_QAS_WH RESUME IF SUSPENDED;
-
--- Q4 high-cardinality GROUP BY + top-N on the 600M-row table (control: expected to benefit little or be ineligible)
--- run 1
-SELECT /* q4_groupby_topn */ l_suppkey, COUNT(*) AS n, SUM(l_extendedprice) AS revenue
-FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF100.LINEITEM
-GROUP BY l_suppkey
-ORDER BY revenue DESC
-LIMIT 10;
--- run 2
-SELECT /* q4_groupby_topn */ l_suppkey, COUNT(*) AS n, SUM(l_extendedprice) AS revenue
-FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF100.LINEITEM
-GROUP BY l_suppkey
-ORDER BY revenue DESC
-LIMIT 10;
--- run 3
-SELECT /* q4_groupby_topn */ l_suppkey, COUNT(*) AS n, SUM(l_extendedprice) AS revenue
-FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF100.LINEITEM
-GROUP BY l_suppkey
-ORDER BY revenue DESC
-LIMIT 10;
 
 -- ============================================================================
 -- Phase: qas:sf8
@@ -267,28 +219,3 @@ WHERE l_partkey = 1234567;
 SELECT /* q3_point_lookup */ COUNT(*) AS n, SUM(l_extendedprice) AS revenue
 FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF1000.LINEITEM
 WHERE l_partkey = 1234567;
-
--- Cold start for this query: suspend + resume clears the local disk cache, so run 1 reads from remote storage.
--- If SUSPEND fails with "Invalid state", the warehouse was already suspended; ignore the error.
-ALTER WAREHOUSE PERF_LAB_QAS_WH SUSPEND;
-ALTER WAREHOUSE PERF_LAB_QAS_WH RESUME IF SUSPENDED;
-
--- Q4 high-cardinality GROUP BY + top-N on the 600M-row table (control: expected to benefit little or be ineligible)
--- run 1
-SELECT /* q4_groupby_topn */ l_suppkey, COUNT(*) AS n, SUM(l_extendedprice) AS revenue
-FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF100.LINEITEM
-GROUP BY l_suppkey
-ORDER BY revenue DESC
-LIMIT 10;
--- run 2
-SELECT /* q4_groupby_topn */ l_suppkey, COUNT(*) AS n, SUM(l_extendedprice) AS revenue
-FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF100.LINEITEM
-GROUP BY l_suppkey
-ORDER BY revenue DESC
-LIMIT 10;
--- run 3
-SELECT /* q4_groupby_topn */ l_suppkey, COUNT(*) AS n, SUM(l_extendedprice) AS revenue
-FROM SNOWFLAKE_SAMPLE_DATA.TPCH_SF100.LINEITEM
-GROUP BY l_suppkey
-ORDER BY revenue DESC
-LIMIT 10;
